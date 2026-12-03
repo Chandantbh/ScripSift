@@ -800,6 +800,66 @@ div[data-testid="stPlotlyChart"] {
     }
 }
 
+@media (max-width: 768px) {
+    .block-container {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .overview-forensic-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .verdict-stamp {
+        box-sizing: border-box;
+        max-width: 100%;
+        flex-wrap: wrap;
+        padding: 7px 10px;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        overflow-wrap: anywhere;
+    }
+
+    .case-email-heading,
+    .overview-email-meta {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+        overflow-wrap: anywhere;
+    }
+
+    .case-email-body,
+    .overview-email-body {
+        box-sizing: border-box;
+        max-width: 100%;
+        padding: 12px;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .result-readout {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div[data-testid="stPlotlyChart"]) {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div[data-testid="stPlotlyChart"]) > div[data-testid="stColumn"] {
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0;
+        flex: 1 1 100% !important;
+    }
+
+    div[data-testid="stPlotlyChart"] {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
 @media (max-width: 600px) {
     .xai-grid {
         grid-template-columns: 1fr;
