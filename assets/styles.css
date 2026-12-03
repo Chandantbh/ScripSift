@@ -1,0 +1,605 @@
+html, body, [class*="css"] {
+        font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .stApp {
+        --sg-background: light-dark(#EEF1F5, #0B0B0D);
+        --sg-surface: light-dark(#FFFFFF, #131316);
+        --sg-surface-soft: light-dark(#E2E7EE, #1A1A1F);
+        --sg-card: var(--sg-surface);
+        --sg-surface-alt: var(--sg-surface-soft);
+        --sg-text: light-dark(#0F172A, #F4F4F6);
+        --sg-muted: light-dark(#475569, #8E8E98);
+        --sg-border: light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.08));
+        --sg-border-strong: color-mix(in srgb, var(--sg-text) 22%, var(--sg-border));
+        --sg-grid: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+        --sg-card-shadow-color: light-dark(rgba(15, 23, 42, 0.05), transparent);
+        --sg-accent: light-dark(#52525B, #A1A1AA);
+        --sg-success: light-dark(#16A34A, #22C55E);
+        --sg-danger: light-dark(#DC2626, #EF4444);
+        background: var(--sg-background);
+        color: var(--sg-text);
+    }
+
+    ::selection,
+    ::-moz-selection {
+        background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
+        color: inherit;
+    }
+
+    .block-container {
+        width: 100%;
+        max-width: 1800px;
+        padding-top: 3.25rem;
+        padding-bottom: 3rem;
+    }
+
+    [data-testid="stToolbarActions"],
+    .stAppToolbar [data-testid="stActionButton"] {
+        display: none !important;
+    }
+
+    [data-testid="stAppDeployButton"],
+    .stDeployButton {
+        display: none !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stSidebar"] {
+        display: none;
+    }
+
+    [data-testid="stAppViewContainer"] {
+        background: var(--sg-background);
+    }
+
+    h1, h2, h3, h4, p, label {
+        color: var(--sg-text);
+    }
+
+    .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .brand-mark {
+        display: flex;
+        flex: 0 0 38px;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--sg-border);
+        border-radius: 10px;
+        background: var(--sg-surface);
+        color: var(--sg-muted);
+    }
+
+    .brand {
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--sg-text);
+        white-space: nowrap;
+    }
+
+    .brand-mark svg {
+        display: block;
+        width: 32px;
+        height: 32px;
+    }
+
+    .brand-caption {
+        margin-top: 4px;
+        font-size: 0.72rem;
+        line-height: 1.3;
+        letter-spacing: 0.12em;
+        color: var(--sg-muted);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .hero {
+        background: var(--sg-surface);
+        border: 1px solid var(--sg-border);
+        border-radius: 10px;
+        padding: 28px 30px;
+        margin: 16px 0 25px 0;
+    }
+
+    .hero h1 {
+        color: var(--sg-text);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.8px;
+        margin-bottom: 8px;
+    }
+
+    .hero p {
+        color: var(--sg-muted);
+        font-size: 14px;
+        margin-bottom: 0;
+    }
+
+    .metric-card {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        background: var(--sg-surface);
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        padding: 16px;
+        min-height: 125px;
+    }
+
+    .metric-label {
+        color: var(--sg-muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+    }
+
+    .metric-value {
+        color: var(--sg-text);
+        font-size: 29px;
+        font-weight: 700;
+        letter-spacing: -0.6px;
+        margin-top: 13px;
+    }
+
+    .metric-note {
+        color: var(--sg-muted);
+        font-size: 11px;
+        margin-top: 5px;
+    }
+
+    .section-heading {
+        font-size: 21px;
+        font-weight: 650;
+        color: var(--sg-text);
+        margin: 28px 0 15px 0;
+        letter-spacing: -0.3px;
+    }
+
+    .info-card {
+        background: var(--sg-surface);
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        padding: 20px;
+    }
+
+    .stTextArea textarea {
+        background: var(--sg-surface-soft) !important;
+        color: var(--sg-text) !important;
+        border: 1px solid var(--sg-border) !important;
+        border-radius: 8px !important;
+        transition: border-color 160ms ease;
+    }
+
+    .stButton > button {
+        border-radius: 8px;
+        min-height: 43px;
+        font-weight: 600;
+        border: 1px solid var(--sg-border);
+        transition: border-color 160ms ease, opacity 160ms ease, background 160ms ease;
+    }
+
+    div[data-testid="stMetric"] {
+        background: var(--sg-surface);
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        padding: 15px;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        overflow: hidden;
+    }
+
+    hr {
+        border-color: var(--sg-border);
+    }
+
+    footer {
+        visibility: hidden;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: var(--sg-surface);
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        overflow: hidden;
+    }
+
+    .metric-card,
+    .info-card,
+    div[data-testid="stMetric"],
+    div[data-testid="stVerticalBlockBorderWrapper"],
+    div[data-testid="stDataFrame"] {
+        transition: border-color 160ms ease;
+    }
+
+    .hero,
+    .metric-card,
+    .info-card,
+    div[data-testid="stMetric"],
+    div[data-testid="stVerticalBlockBorderWrapper"],
+    .result-card,
+    .xai-panel {
+        box-shadow: 0 1px 3px var(--sg-card-shadow-color);
+    }
+
+    .metric-card:hover,
+    .info-card:hover,
+    div[data-testid="stMetric"]:hover,
+    div[data-testid="stVerticalBlockBorderWrapper"]:hover,
+    div[data-testid="stDataFrame"]:hover {
+        border-color: color-mix(in srgb, var(--sg-text) 22%, var(--sg-border));
+    }
+
+    div[data-testid="stMetric"] label,
+    div[data-testid="stMetric"] [data-testid="stMetricLabel"] {
+        color: var(--sg-muted);
+    }
+
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: var(--sg-text);
+    }
+
+    .stTextArea textarea:focus {
+        border-color: var(--sg-accent) !important;
+        outline: 2px solid color-mix(in srgb, var(--sg-accent) 45%, transparent);
+        outline-offset: 1px;
+    }
+
+    .stButton > button:hover {
+        border-color: var(--sg-accent);
+    }
+
+    .stButton > button[kind="primary"] {
+        color: light-dark(#FFFFFF, #0B0B0D) !important;
+        border: 1px solid light-dark(#111113, #F4F4F6);
+        background: light-dark(#111113, #F4F4F6);
+    }
+
+    .stButton > button[kind="primary"] * {
+        color: light-dark(#FFFFFF, #0B0B0D) !important;
+    }
+
+    .stButton > button[kind="primary"]:hover {
+        opacity: 0.84;
+    }
+
+    .st-key-sg-nav-bar [data-testid="stButton"] > button {
+        min-height: 46px !important;
+        height: 46px !important;
+        border-radius: 12px !important;
+        font-size: 0.96rem !important;
+        font-weight: 500 !important;
+        letter-spacing: 0.01em !important;
+        white-space: nowrap !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid var(--sg-border) !important;
+        transition: all 0.18s ease !important;
+    }
+
+    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="secondary"] {
+        background: rgba(128, 138, 156, 0.10) !important;
+        color: var(--sg-text) !important;
+    }
+
+    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="secondary"]:hover {
+        background: rgba(128, 138, 156, 0.18) !important;
+        border-color: var(--sg-border-strong) !important;
+        transform: translateY(-1px);
+    }
+
+    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="primary"] {
+        background: var(--sg-card) !important;
+        color: var(--sg-text) !important;
+        border: 1px solid var(--sg-border-strong) !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
+        font-weight: 600 !important;
+        opacity: 1 !important;
+    }
+
+    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="primary"] * {
+        color: var(--sg-text) !important;
+    }
+
+    div[data-testid="stSelectbox"] div[role="group"] {
+        box-sizing: border-box;
+        min-height: 46px;
+        background: var(--sg-surface-soft);
+        border: 1px solid var(--sg-border);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: border-color 160ms ease;
+    }
+
+    div[data-testid="stSelectbox"] div[role="group"]:hover {
+        border-color: color-mix(in srgb, var(--sg-text) 22%, var(--sg-border));
+    }
+
+    div[data-testid="stSelectbox"] div[role="group"]:focus-within {
+        border-color: var(--sg-accent);
+        outline: 2px solid color-mix(in srgb, var(--sg-accent) 45%, transparent);
+        outline-offset: 1px;
+    }
+
+    div[data-testid="stSelectbox"] input[role="combobox"] {
+        background: transparent !important;
+        color: var(--sg-text) !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        caret-color: transparent !important;
+        cursor: pointer !important;
+    }
+
+    div[data-testid="stSelectbox"] button[aria-label="Open"] {
+        color: var(--sg-muted);
+        min-width: 40px;
+        background: transparent !important;
+        border: 0 !important;
+        cursor: pointer;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 8px;
+        border: 1px solid var(--sg-border);
+    }
+
+    div[data-testid="stPlotlyChart"] {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .result-card {
+        padding: 18px 20px;
+        margin: 8px 0 18px;
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        background: var(--sg-surface);
+    }
+
+    .result-card.is-spam {
+        background: color-mix(in srgb, var(--sg-surface) 96%, var(--sg-danger) 4%);
+        border-color: color-mix(in srgb, var(--sg-danger) 38%, var(--sg-border));
+    }
+
+    .result-card.is-safe {
+        background: color-mix(in srgb, var(--sg-surface) 96%, var(--sg-success) 4%);
+        border-color: color-mix(in srgb, var(--sg-success) 38%, var(--sg-border));
+    }
+
+    .result-label {
+        color: var(--sg-text);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        margin-bottom: 4px;
+    }
+
+    .result-card.is-spam .result-label {
+        color: var(--sg-danger);
+    }
+
+    .result-card.is-safe .result-label {
+        color: var(--sg-success);
+    }
+
+    .result-description {
+        color: var(--sg-muted);
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .xai-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 12px;
+    }
+
+    .xai-panel {
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid var(--sg-border);
+        border-radius: 9px;
+        background: var(--sg-surface);
+    }
+
+    .xai-panel h4 {
+        margin: 0 0 12px;
+        color: var(--sg-text);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .xai-feature {
+        margin-top: 12px;
+    }
+
+    .xai-feature-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        color: var(--sg-text);
+        font-size: 0.95rem;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .xai-feature-value {
+        flex: 0 0 auto;
+        color: var(--sg-muted);
+        font-size: 0.95rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .xai-track {
+        height: 6px;
+        margin-top: 5px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--sg-surface-soft);
+        border: 1px solid var(--sg-border);
+    }
+
+    .xai-bar {
+        height: 100%;
+        border-radius: inherit;
+    }
+
+    .xai-bar.spam {
+        background: var(--sg-danger);
+    }
+
+    .xai-bar.not-spam {
+        background: var(--sg-success);
+    }
+
+    .st-key-spam-prediction-metric [data-testid="stMetricValue"] {
+        color: #F87171 !important;
+    }
+
+    .st-key-safe-prediction-metric [data-testid="stMetricValue"] {
+        color: #4ADE80 !important;
+    }
+
+    .st-key-spam-probability-progress [data-testid="stProgressBarTrack"] > div {
+        background-color: #EF4444 !important;
+    }
+
+    .st-key-not-spam-probability-progress [data-testid="stProgressBarTrack"] > div {
+        background-color: #22C55E !important;
+    }
+
+    .xai-empty {
+        margin: 0;
+        color: var(--sg-muted);
+        font-size: 12px;
+    }
+
+    
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tab-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.metric-card,
+.info-card,
+.result-card,
+.xai-panel,
+div[data-testid="stMetric"],
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    animation: fade-up 420ms ease both;
+}
+
+.stHorizontalBlock > div:nth-child(2) .metric-card,
+.stHorizontalBlock > div:nth-child(2) .info-card { animation-delay: 55ms; }
+.stHorizontalBlock > div:nth-child(3) .metric-card,
+.stHorizontalBlock > div:nth-child(3) .info-card { animation-delay: 110ms; }
+.stHorizontalBlock > div:nth-child(4) .metric-card,
+.stHorizontalBlock > div:nth-child(4) .info-card { animation-delay: 165ms; }
+
+[data-testid="stTabContent"] { animation: tab-fade 240ms ease both; }
+
+.sg-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 28px 16px;
+    color: var(--sg-muted);
+    text-align: center;
+}
+
+.sg-empty-state svg { width: 52px; height: 52px; }
+.sg-empty-state strong { color: var(--sg-text); }
+.sg-empty-state p { margin: 0; color: var(--sg-muted); }
+
+.metric-card,
+.info-card,
+.result-card,
+.xai-panel,
+div[data-testid="stMetric"],
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-image: radial-gradient(
+        circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+        color-mix(in srgb, var(--sg-accent) 9%, transparent),
+        transparent 38%
+    );
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.metric-card.is-hovered,
+.info-card.is-hovered,
+.result-card.is-hovered,
+.xai-panel.is-hovered,
+div[data-testid="stMetric"].is-hovered,
+div[data-testid="stVerticalBlockBorderWrapper"].is-hovered {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 20px var(--sg-card-shadow-color);
+}
+
+.stButton > button {
+    position: relative;
+    overflow: hidden;
+    transition: transform 120ms ease, box-shadow 180ms ease, border-color 160ms ease;
+}
+
+.stButton > button:hover {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+}
+
+.stButton > button.is-pressed { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 900px) {
+        .metric-card {
+            padding: 14px;
+        }
+
+        .metric-label {
+            font-size: 10px;
+        }
+
+        .metric-value {
+            font-size: 25px;
+        }
+
+        .hero {
+            padding: 24px;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .xai-grid {
+            grid-template-columns: 1fr;
+        }
+    }

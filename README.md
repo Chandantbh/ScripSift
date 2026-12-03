@@ -137,6 +137,15 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
+## Package Layout
+
+- `model/` contains the training and prediction implementations.
+- `utils/` contains text processing, dataset operations, and input warnings.
+- `ui/` contains shared Streamlit components and Plotly theme helpers.
+- `assets/` contains the dashboard stylesheet and interaction script.
+- Root-level `predict.py`, `train_model.py`, `text_processing.py`, and
+  `data_utils.py` remain as compatibility imports for existing scripts.
+
 ## Train The Model
 
 ```bash

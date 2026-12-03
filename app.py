@@ -9,7 +9,16 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from predict import MODEL_PATH, predict_email_details, validate_email_text
+from model.predict import (
+    MODEL_PATH,
+    load_model,
+    predict_email_details,
+    validate_email_text,
+)
+from ui.components import glass_card, metric_explainer, render_empty_state
+from ui.theme import apply_plotly_theme, get_theme_tokens
+from utils.data_utils import load_dataset as read_dataset
+from utils.validators import get_input_warnings
 
 
 # =====================================================
@@ -36,547 +45,25 @@ if "history" not in st.session_state:
 st.session_state.setdefault("active_page", "Overview")
 
 
-# Theme tokens follow Streamlit's selected color scheme.
-C = {
-    "background": "var(--sg-background)",
-    "surface": "var(--sg-surface)",
-    "surface2": "var(--sg-surface-soft)",
-    "border": "var(--sg-border)",
-    "text": "var(--sg-text)",
-    "muted": "var(--sg-muted)",
-    "accent": "var(--sg-accent)",
-    "success": "var(--sg-success)",
-    "danger": "var(--sg-danger)",
-    "grid": "var(--sg-grid)",
-}
+C = get_theme_tokens()
 
 # =====================================================
 # CUSTOM STYLING
 # =====================================================
 
 st.markdown(
-    f"""
-    <style>
-    html, body, [class*="css"] {{
-        font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }}
-
-    .stApp {{
-        --sg-background: light-dark(#EEF1F5, #0B0B0D);
-        --sg-surface: light-dark(#FFFFFF, #131316);
-        --sg-surface-soft: light-dark(#E2E7EE, #1A1A1F);
-        --sg-card: var(--sg-surface);
-        --sg-surface-alt: var(--sg-surface-soft);
-        --sg-text: light-dark(#0F172A, #F4F4F6);
-        --sg-muted: light-dark(#475569, #8E8E98);
-        --sg-border: light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.08));
-        --sg-border-strong: color-mix(in srgb, var(--sg-text) 22%, var(--sg-border));
-        --sg-grid: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
-        --sg-card-shadow-color: light-dark(rgba(15, 23, 42, 0.05), transparent);
-        --sg-accent: light-dark(#52525B, #A1A1AA);
-        --sg-success: light-dark(#16A34A, #22C55E);
-        --sg-danger: light-dark(#DC2626, #EF4444);
-        background: {C["background"]};
-        color: {C["text"]};
-    }}
-
-    ::selection,
-    ::-moz-selection {{
-        background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
-        color: inherit;
-    }}
-
-    .block-container {{
-        width: 100%;
-        max-width: 1800px;
-        padding-top: 3.25rem;
-        padding-bottom: 3rem;
-    }}
-
-    [data-testid="stToolbarActions"],
-    .stAppToolbar [data-testid="stActionButton"] {{
-        display: none !important;
-    }}
-
-    [data-testid="stAppDeployButton"],
-    .stDeployButton {{
-        display: none !important;
-    }}
-
-    [data-testid="stHeader"] {{
-        background: transparent;
-    }}
-
-    [data-testid="stSidebar"] {{
-        display: none;
-    }}
-
-    [data-testid="stAppViewContainer"] {{
-        background: {C["background"]};
-    }}
-
-    h1, h2, h3, h4, p, label {{
-        color: {C["text"]};
-    }}
-
-    .brand-lockup {{
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 0;
-    }}
-
-    .brand-mark {{
-        display: flex;
-        flex: 0 0 38px;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        border: 1px solid {C["border"]};
-        border-radius: 10px;
-        background: {C["surface"]};
-        color: {C["muted"]};
-    }}
-
-    .brand {{
-        font-size: 1.65rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.15;
-        color: {C["text"]};
-        white-space: nowrap;
-    }}
-
-    .brand-mark svg {{
-        display: block;
-        width: 32px;
-        height: 32px;
-    }}
-
-    .brand-caption {{
-        margin-top: 4px;
-        font-size: 0.72rem;
-        line-height: 1.3;
-        letter-spacing: 0.12em;
-        color: {C["muted"]};
-        font-weight: 600;
-        white-space: nowrap;
-    }}
-
-    .hero {{
-        background: {C["surface"]};
-        border: 1px solid {C["border"]};
-        border-radius: 10px;
-        padding: 28px 30px;
-        margin: 16px 0 25px 0;
-    }}
-
-    .hero h1 {{
-        color: {C["text"]};
-        font-size: 30px;
-        font-weight: 700;
-        letter-spacing: -0.8px;
-        margin-bottom: 8px;
-    }}
-
-    .hero p {{
-        color: {C["muted"]};
-        font-size: 14px;
-        margin-bottom: 0;
-    }}
-
-    .metric-card {{
-        box-sizing: border-box;
-        width: 100%;
-        min-width: 0;
-        background: {C["surface"]};
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        padding: 16px;
-        min-height: 125px;
-    }}
-
-    .metric-label {{
-        color: {C["muted"]};
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.8px;
-    }}
-
-    .metric-value {{
-        color: {C["text"]};
-        font-size: 29px;
-        font-weight: 700;
-        letter-spacing: -0.6px;
-        margin-top: 13px;
-    }}
-
-    .metric-note {{
-        color: {C["muted"]};
-        font-size: 11px;
-        margin-top: 5px;
-    }}
-
-    .section-heading {{
-        font-size: 21px;
-        font-weight: 650;
-        color: {C["text"]};
-        margin: 28px 0 15px 0;
-        letter-spacing: -0.3px;
-    }}
-
-    .info-card {{
-        background: {C["surface"]};
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        padding: 20px;
-    }}
-
-    .stTextArea textarea {{
-        background: {C["surface2"]} !important;
-        color: {C["text"]} !important;
-        border: 1px solid {C["border"]} !important;
-        border-radius: 8px !important;
-        transition: border-color 160ms ease;
-    }}
-
-    .stButton > button {{
-        border-radius: 8px;
-        min-height: 43px;
-        font-weight: 600;
-        border: 1px solid {C["border"]};
-        transition: border-color 160ms ease, opacity 160ms ease, background 160ms ease;
-    }}
-
-    div[data-testid="stMetric"] {{
-        background: {C["surface"]};
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        padding: 15px;
-    }}
-
-    div[data-testid="stDataFrame"] {{
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        overflow: hidden;
-    }}
-
-    hr {{
-        border-color: {C["border"]};
-    }}
-
-    footer {{
-        visibility: hidden;
-    }}
-
-    div[data-testid="stVerticalBlockBorderWrapper"] {{
-        background: {C["surface"]};
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        overflow: hidden;
-    }}
-
-    .metric-card,
-    .info-card,
-    div[data-testid="stMetric"],
-    div[data-testid="stVerticalBlockBorderWrapper"],
-    div[data-testid="stDataFrame"] {{
-        transition: border-color 160ms ease;
-    }}
-
-    .hero,
-    .metric-card,
-    .info-card,
-    div[data-testid="stMetric"],
-    div[data-testid="stVerticalBlockBorderWrapper"],
-    .result-card,
-    .xai-panel {{
-        box-shadow: 0 1px 3px var(--sg-card-shadow-color);
-    }}
-
-    .metric-card:hover,
-    .info-card:hover,
-    div[data-testid="stMetric"]:hover,
-    div[data-testid="stVerticalBlockBorderWrapper"]:hover,
-    div[data-testid="stDataFrame"]:hover {{
-        border-color: color-mix(in srgb, {C["text"]} 22%, {C["border"]});
-    }}
-
-    div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] [data-testid="stMetricLabel"] {{
-        color: {C["muted"]};
-    }}
-
-    div[data-testid="stMetric"] [data-testid="stMetricValue"] {{
-        color: {C["text"]};
-    }}
-
-    .stTextArea textarea:focus {{
-        border-color: {C["accent"]} !important;
-        outline: 2px solid color-mix(in srgb, {C["accent"]} 45%, transparent);
-        outline-offset: 1px;
-    }}
-
-    .stButton > button:hover {{
-        border-color: {C["accent"]};
-    }}
-
-    .stButton > button[kind="primary"] {{
-        color: light-dark(#FFFFFF, #0B0B0D) !important;
-        border: 1px solid light-dark(#111113, #F4F4F6);
-        background: light-dark(#111113, #F4F4F6);
-    }}
-
-    .stButton > button[kind="primary"] * {{
-        color: light-dark(#FFFFFF, #0B0B0D) !important;
-    }}
-
-    .stButton > button[kind="primary"]:hover {{
-        opacity: 0.84;
-    }}
-
-    .st-key-sg-nav-bar [data-testid="stButton"] > button {{
-        min-height: 46px !important;
-        height: 46px !important;
-        border-radius: 12px !important;
-        font-size: 0.96rem !important;
-        font-weight: 500 !important;
-        letter-spacing: 0.01em !important;
-        white-space: nowrap !important;
-        backdrop-filter: blur(12px) !important;
-        -webkit-backdrop-filter: blur(12px) !important;
-        border: 1px solid var(--sg-border) !important;
-        transition: all 0.18s ease !important;
-    }}
-
-    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="secondary"] {{
-        background: rgba(128, 138, 156, 0.10) !important;
-        color: var(--sg-text) !important;
-    }}
-
-    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="secondary"]:hover {{
-        background: rgba(128, 138, 156, 0.18) !important;
-        border-color: var(--sg-border-strong) !important;
-        transform: translateY(-1px);
-    }}
-
-    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="primary"] {{
-        background: var(--sg-card) !important;
-        color: var(--sg-text) !important;
-        border: 1px solid var(--sg-border-strong) !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
-        font-weight: 600 !important;
-        opacity: 1 !important;
-    }}
-
-    .st-key-sg-nav-bar [data-testid="stButton"] > button[kind="primary"] * {{
-        color: var(--sg-text) !important;
-    }}
-
-    div[data-testid="stSelectbox"] div[role="group"] {{
-        box-sizing: border-box;
-        min-height: 46px;
-        background: {C["surface2"]};
-        border: 1px solid {C["border"]};
-        border-radius: 8px;
-        cursor: pointer;
-        transition: border-color 160ms ease;
-    }}
-
-    div[data-testid="stSelectbox"] div[role="group"]:hover {{
-        border-color: color-mix(in srgb, {C["text"]} 22%, {C["border"]});
-    }}
-
-    div[data-testid="stSelectbox"] div[role="group"]:focus-within {{
-        border-color: {C["accent"]};
-        outline: 2px solid color-mix(in srgb, {C["accent"]} 45%, transparent);
-        outline-offset: 1px;
-    }}
-
-    div[data-testid="stSelectbox"] input[role="combobox"] {{
-        background: transparent !important;
-        color: {C["text"]} !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        caret-color: transparent !important;
-        cursor: pointer !important;
-    }}
-
-    div[data-testid="stSelectbox"] button[aria-label="Open"] {{
-        color: {C["muted"]};
-        min-width: 40px;
-        background: transparent !important;
-        border: 0 !important;
-        cursor: pointer;
-    }}
-
-    div[data-testid="stAlert"] {{
-        border-radius: 8px;
-        border: 1px solid {C["border"]};
-    }}
-
-    div[data-testid="stPlotlyChart"] {{
-        border-radius: 8px;
-        overflow: hidden;
-    }}
-
-    .result-card {{
-        padding: 18px 20px;
-        margin: 8px 0 18px;
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        background: {C["surface"]};
-    }}
-
-    .result-card.is-spam {{
-        background: color-mix(in srgb, {C["surface"]} 96%, {C["danger"]} 4%);
-        border-color: color-mix(in srgb, {C["danger"]} 38%, {C["border"]});
-    }}
-
-    .result-card.is-safe {{
-        background: color-mix(in srgb, {C["surface"]} 96%, {C["success"]} 4%);
-        border-color: color-mix(in srgb, {C["success"]} 38%, {C["border"]});
-    }}
-
-    .result-label {{
-        color: {C["text"]};
-        font-size: 19px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-        margin-bottom: 4px;
-    }}
-
-    .result-card.is-spam .result-label {{
-        color: {C["danger"]};
-    }}
-
-    .result-card.is-safe .result-label {{
-        color: {C["success"]};
-    }}
-
-    .result-description {{
-        color: {C["muted"]};
-        font-size: 13px;
-        margin: 0;
-    }}
-
-    .xai-grid {{
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-        margin-top: 12px;
-    }}
-
-    .xai-panel {{
-        min-width: 0;
-        padding: 14px;
-        border: 1px solid {C["border"]};
-        border-radius: 9px;
-        background: {C["surface"]};
-    }}
-
-    .xai-panel h4 {{
-        margin: 0 0 12px;
-        color: {C["text"]};
-        font-size: 14px;
-        font-weight: 700;
-    }}
-
-    .xai-feature {{
-        margin-top: 12px;
-    }}
-
-    .xai-feature-label {{
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 10px;
-        color: {C["text"]};
-        font-size: 0.95rem;
-        font-weight: 500;
-        overflow-wrap: anywhere;
-    }}
-
-    .xai-feature-value {{
-        flex: 0 0 auto;
-        color: {C["muted"]};
-        font-size: 0.95rem;
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-    }}
-
-    .xai-track {{
-        height: 6px;
-        margin-top: 5px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: {C["surface2"]};
-        border: 1px solid {C["border"]};
-    }}
-
-    .xai-bar {{
-        height: 100%;
-        border-radius: inherit;
-    }}
-
-    .xai-bar.spam {{
-        background: {C["danger"]};
-    }}
-
-    .xai-bar.not-spam {{
-        background: {C["success"]};
-    }}
-
-    .st-key-spam-prediction-metric [data-testid="stMetricValue"] {{
-        color: #F87171 !important;
-    }}
-
-    .st-key-safe-prediction-metric [data-testid="stMetricValue"] {{
-        color: #4ADE80 !important;
-    }}
-
-    .st-key-spam-probability-progress [data-testid="stProgressBarTrack"] > div {{
-        background-color: #EF4444 !important;
-    }}
-
-    .st-key-not-spam-probability-progress [data-testid="stProgressBarTrack"] > div {{
-        background-color: #22C55E !important;
-    }}
-
-    .xai-empty {{
-        margin: 0;
-        color: {C["muted"]};
-        font-size: 12px;
-    }}
-
-    @media (max-width: 900px) {{
-        .metric-card {{
-            padding: 14px;
-        }}
-
-        .metric-label {{
-            font-size: 10px;
-        }}
-
-        .metric-value {{
-            font-size: 25px;
-        }}
-
-        .hero {{
-            padding: 24px;
-        }}
-    }}
-
-    @media (max-width: 600px) {{
-        .xai-grid {{
-            grid-template-columns: 1fr;
-        }}
-    }}
-    </style>
-    """,
+    (
+        "<style>"
+        + Path(BASE_DIR / "assets" / "styles.css").read_text(encoding="utf-8")
+        + "</style>"
+    ),
     unsafe_allow_html=True,
+)
+st.html(
+    "<script>"
+    + Path(BASE_DIR / "assets" / "motion.js").read_text(encoding="utf-8")
+    + "</script>",
+    unsafe_allow_javascript=True,
 )
 
 
@@ -589,6 +76,16 @@ def load_project_data():
     metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
     metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
     return metrics, metadata
+
+
+@st.cache_data
+def load_cached_dataset():
+    return read_dataset()
+
+
+@st.cache_resource
+def load_cached_model():
+    return load_model()
 
 
 try:
@@ -772,29 +269,7 @@ def metric_card(label, value, note):
 
 
 def chart_layout(fig):
-    fig.update_layout(
-        paper_bgcolor="rgba(0, 0, 0, 0)",
-        plot_bgcolor="rgba(0, 0, 0, 0)",
-        font=dict(family="Inter, sans-serif", size=12, color=C["text"]),
-        colorway=[C["accent"], C["muted"], C["success"], C["danger"]],
-        title_font=dict(size=16, color=C["text"]),
-        margin=dict(l=24, r=24, t=58, b=24),
-    )
-    fig.update_xaxes(
-        gridcolor=C["grid"],
-        linecolor=C["border"],
-        zerolinecolor=C["grid"],
-        tickfont_color=C["muted"],
-        title_font_color=C["text"],
-    )
-    fig.update_yaxes(
-        gridcolor=C["grid"],
-        linecolor=C["border"],
-        zerolinecolor=C["grid"],
-        tickfont_color=C["muted"],
-        title_font_color=C["text"],
-    )
-    return fig
+    return apply_plotly_theme(fig, C)
 
 
 def render_feature_panel(title, features, direction):
@@ -841,6 +316,12 @@ if page == "Overview":
     st.markdown(
         '<div class="section-heading">Model Performance</div>',
         unsafe_allow_html=True,
+    )
+    metric_explainer(
+        "Model metrics",
+        "Accuracy is the share of all messages classified correctly. Precision "
+        "measures how often flagged messages are spam; recall measures how "
+        "many spam messages are caught. F1-score balances precision and recall.",
     )
 
     overview_fields = (
@@ -924,7 +405,7 @@ if page == "Overview":
         unsafe_allow_html=True,
     )
 
-    with st.container(border=True):
+    with glass_card():
         if st.session_state.history:
             st.dataframe(
                 pd.DataFrame(st.session_state.history),
@@ -932,7 +413,10 @@ if page == "Overview":
                 hide_index=True,
             )
         else:
-            st.info("No scans yet. Open Email Scanner to analyze your first message.")
+            render_empty_state(
+                "No scans yet",
+                "Open Email Scanner to analyze your first message.",
+            )
 
 
 # =====================================================
@@ -945,6 +429,13 @@ elif page == "Email Scanner":
         "Intelligent Email Scanner",
         "Analyze email content and identify messages that may contain spam.",
     )
+
+    scanner_model = None
+    if MODEL_PATH.exists():
+        try:
+            scanner_model = load_cached_model()
+        except Exception as error:
+            st.error(f"Could not load trained model: {error}")
 
     examples = {
         "Choose a sample": "",
@@ -959,7 +450,7 @@ elif page == "Email Scanner":
         ),
     }
 
-    with st.container(border=True):
+    with glass_card():
         st.markdown("#### Enter Email Content")
         selected = st.selectbox(
             "Try a sample message",
@@ -986,16 +477,24 @@ elif page == "Email Scanner":
             validate_email_text(email_text)
         except ValueError as error:
             validation_error = str(error)
+        input_warnings = get_input_warnings(email_text)
 
         if validation_error:
             st.warning(validation_error)
         elif not MODEL_PATH.exists():
             st.error("Trained model not found. Run python train_model.py first.")
+        elif scanner_model is None:
+            st.error("The trained model is unavailable. Check the error above.")
 
         else:
+            for warning in input_warnings:
+                st.warning(warning)
             try:
                 with st.spinner("Analyzing email..."):
-                    details = predict_email_details(email_text)
+                    details = predict_email_details(
+                        email_text,
+                        model=scanner_model,
+                    )
 
                 with st.container(border=True):
                     st.markdown(
@@ -1347,7 +846,7 @@ elif page == "About":
         st.markdown("### Dataset Summary")
 
         a, b, d = st.columns(3)
-        a.metric("Total records", f"{metadata['rows_used']:,}")
+        a.metric("Total records", f"{len(load_cached_dataset()):,}")
         b.metric("Training records", f"{metadata['train_rows']:,}")
         d.metric("Testing records", f"{metadata['test_rows']:,}")
 
