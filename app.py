@@ -1,9 +1,7 @@
 
 import json
-import html
 import math
 from pathlib import Path
-from datetime import datetime
 
 import pandas as pd
 import plotly.express as px
@@ -12,13 +10,11 @@ import streamlit as st
 from model.predict import (
     MODEL_PATH,
     load_model,
-    predict_email_details,
-    validate_email_text,
 )
 from ui.components import glass_card, metric_explainer, render_empty_state
+from ui.scanner import render_scanner
 from ui.theme import apply_plotly_theme, get_theme_tokens
 from utils.data_utils import load_dataset as read_dataset
-from utils.validators import get_input_warnings
 
 
 # =====================================================
@@ -59,14 +55,6 @@ st.markdown(
     ),
     unsafe_allow_html=True,
 )
-st.html(
-    "<script>"
-    + Path(BASE_DIR / "assets" / "motion.js").read_text(encoding="utf-8")
-    + "</script>",
-    unsafe_allow_javascript=True,
-)
-
-
 # =====================================================
 # LOAD MODEL METRICS
 # =====================================================
@@ -272,36 +260,6 @@ def chart_layout(fig):
     return apply_plotly_theme(fig, C)
 
 
-def render_feature_panel(title, features, direction):
-    if not features:
-        return (
-            f'<section class="xai-panel"><h4>{html.escape(title)}</h4>'
-            '<p class="xai-empty">No non-zero feature contributions in this direction.</p>'
-            "</section>"
-        )
-
-    max_magnitude = max(abs(item["contribution"]) for item in features)
-    rows = []
-    for item in features:
-        feature_name = html.escape(str(item["feature"]))
-        contribution = float(item["contribution"])
-        width = max(0.0, min(100.0, abs(contribution) / max_magnitude * 100))
-        signed_value = f"{contribution:+.4f}"
-        rows.append(
-            f'<div class="xai-feature"><div class="xai-feature-label">'
-            f"<span>{feature_name}</span>"
-            f'<span class="xai-feature-value">{signed_value}</span>'
-            f'</div><div class="xai-track"><div class="xai-bar {direction}" '
-            f'style="width:{width:.2f}%;"></div></div></div>'
-        )
-
-    return (
-        f'<section class="xai-panel"><h4>{html.escape(title)}</h4>'
-        + "".join(rows)
-        + "</section>"
-    )
-
-
 # =====================================================
 # OVERVIEW
 # =====================================================
@@ -408,7 +366,12 @@ if page == "Overview":
     with glass_card():
         if st.session_state.history:
             st.dataframe(
-                pd.DataFrame(st.session_state.history),
+                pd.DataFrame(
+                    [
+                        {key: value for key, value in item.items() if key != "_case_id"}
+                        for item in st.session_state.history
+                    ]
+                ),
                 use_container_width=True,
                 hide_index=True,
             )
@@ -424,170 +387,13 @@ if page == "Overview":
 # =====================================================
 
 elif page == "Email Scanner":
-
-    hero(
-        "Intelligent Email Scanner",
-        "Analyze email content and identify messages that may contain spam.",
-    )
-
     scanner_model = None
     if MODEL_PATH.exists():
         try:
             scanner_model = load_cached_model()
         except Exception as error:
             st.error(f"Could not load trained model: {error}")
-
-    examples = {
-        "Choose a sample": "",
-        "Suspicious prize message": (
-            "CONGRATULATIONS! You have won a cash prize. "
-            "Click this link immediately to claim your reward. "
-            "Send your bank details to verify your identity."
-        ),
-        "Normal business email": (
-            "Hello team, please find attached the meeting notes "
-            "and action items from today's project discussion."
-        ),
-    }
-
-    with glass_card():
-        st.markdown("#### Enter Email Content")
-        selected = st.selectbox(
-            "Try a sample message",
-            list(examples),
-            accept_new_options=False,
-        )
-
-        email_text = st.text_area(
-            "Email message",
-            value=examples[selected],
-            height=230,
-            placeholder="Paste the complete email message here...",
-        )
-
-        scan_requested = st.button(
-            "Scan Email",
-            type="primary",
-            use_container_width=True,
-        )
-
-    if scan_requested:
-        validation_error = None
-        try:
-            validate_email_text(email_text)
-        except ValueError as error:
-            validation_error = str(error)
-        input_warnings = get_input_warnings(email_text)
-
-        if validation_error:
-            st.warning(validation_error)
-        elif not MODEL_PATH.exists():
-            st.error("Trained model not found. Run python train_model.py first.")
-        elif scanner_model is None:
-            st.error("The trained model is unavailable. Check the error above.")
-
-        else:
-            for warning in input_warnings:
-                st.warning(warning)
-            try:
-                with st.spinner("Analyzing email..."):
-                    details = predict_email_details(
-                        email_text,
-                        model=scanner_model,
-                    )
-
-                with st.container(border=True):
-                    st.markdown(
-                        '<div class="section-heading">Analysis Results</div>',
-                        unsafe_allow_html=True,
-                    )
-
-                    is_spam = details["label"] == "Spam"
-                    result_class = "is-spam" if is_spam else "is-safe"
-                    result_message = (
-                        "This message was classified as spam."
-                        if is_spam
-                        else "This message was classified as not spam."
-                    )
-                    st.markdown(
-                        f"""
-                        <div class="result-card {result_class}">
-                            <div class="result-label">{details['label'].upper()}</div>
-                            <p class="result-description">{result_message}</p>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-
-                    a, b, d = st.columns(3)
-                    prediction_metric_key = (
-                        "spam-prediction-metric"
-                        if is_spam
-                        else "safe-prediction-metric"
-                    )
-                    with a.container(key=prediction_metric_key):
-                        st.metric("Prediction", details["label"])
-                    b.metric("Model Confidence", f"{details['confidence']:.2f}%")
-                    d.metric("Spam Probability", f"{details['spam_probability']:.2f}%")
-
-                    st.markdown("#### Class Probabilities")
-                    st.write("Spam probability")
-                    with st.container(key="spam-probability-progress"):
-                        st.progress(details["spam_probability"] / 100)
-
-                    st.write("Not Spam probability")
-                    with st.container(key="not-spam-probability-progress"):
-                        st.progress(details["not_spam_probability"] / 100)
-
-                    st.caption(
-                        "These are model-estimated probabilities, not guaranteed real-world risk scores."
-                    )
-
-                with st.container(border=True):
-                    st.markdown("### Why was this email flagged?")
-                    if details.get("explanation_available"):
-                        spam_panel = render_feature_panel(
-                            "Evidence toward Spam",
-                            details.get("spam_features", []),
-                            "spam",
-                        )
-                        not_spam_panel = render_feature_panel(
-                            "Evidence toward Not Spam",
-                            details.get("not_spam_features", []),
-                            "not-spam",
-                        )
-                        st.markdown(
-                            f'<div class="xai-grid">{spam_panel}{not_spam_panel}</div>',
-                            unsafe_allow_html=True,
-                        )
-                        st.caption(
-                            "These are model-estimated feature contributions "
-                            "from the email's vocabulary terms. They are not "
-                            "proof that an email is malicious or safe."
-                        )
-                    else:
-                        st.info(
-                            details.get(
-                                "explanation_message",
-                                "An explanation is not available for this message.",
-                            )
-                        )
-
-                st.session_state.history.insert(
-                    0,
-                    {
-                        "Time": datetime.now().strftime("%H:%M:%S"),
-                        "Prediction": details["label"],
-                        "Confidence": f"{details['confidence']:.2f}%",
-                        "Spam Probability": f"{details['spam_probability']:.2f}%",
-                        "Message Preview": email_text[:75],
-                    },
-                )
-
-                st.session_state.history = st.session_state.history[:20]
-
-            except Exception as error:
-                st.error(f"Prediction failed: {error}")
+    render_scanner(scanner_model, model_available=MODEL_PATH.exists())
 
 
 # =====================================================
@@ -872,7 +678,12 @@ elif page == "History":
 
     with st.container(border=True):
         if st.session_state.history:
-            history_df = pd.DataFrame(st.session_state.history)
+            history_df = pd.DataFrame(
+                [
+                    {key: value for key, value in item.items() if key != "_case_id"}
+                    for item in st.session_state.history
+                ]
+            )
             spam_scans = int((history_df["Prediction"] == "Spam").sum())
             not_spam_scans = int((history_df["Prediction"] == "Not Spam").sum())
 

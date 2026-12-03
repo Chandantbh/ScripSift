@@ -32,6 +32,6 @@ def render_empty_state(title: str, message: str) -> None:
 
 
 def metric_explainer(label: str, explanation: str) -> None:
-    with st.popover(f"About {label}"):
+    with st.popover("ⓘ"):
         st.markdown(f"**{label}**")
         st.write(explanation)

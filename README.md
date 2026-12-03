@@ -88,10 +88,11 @@ learned feature names, so retained negation terms can appear in the evidence.
 These contributions describe the model's decision and are not proof that a
 message is malicious or safe.
 
-The Streamlit dashboard uses a restrained, theme-aware obsidian/slate visual
-style in Dark and Light modes, with clean surfaces, hairline borders, and
-subtle semantic colors. It presents predictions, probabilities, feature
-explanations, dataset analytics, and grouped evaluation results.
+The Streamlit dashboard uses a forensic case-file visual style with flat
+surfaces, hairline borders, and a consistent crimson/slate palette. The email
+scanner presents an evidence-led scan sequence, model probabilities, retained
+negation context, and signed token contributions alongside dataset analytics
+and grouped evaluation results.
 
 ## Project Structure
 

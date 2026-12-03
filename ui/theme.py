@@ -1,35 +1,33 @@
-"""Shared color tokens and Plotly styling for the dashboard."""
+"""Shared case-file color tokens and Plotly styling."""
 
 
-FONT_FAMILY = (
-    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "
-    '"Segoe UI", sans-serif'
-)
+FONT_FAMILY = '"IBM Plex Sans", ui-sans-serif, -apple-system, sans-serif'
+MONO_FONT_FAMILY = '"IBM Plex Mono", ui-monospace, SFMono-Regular, monospace'
 
 LIGHT_PALETTE = {
-    "background": "#EEF1F5",
+    "background": "#F1F2F4",
     "surface": "#FFFFFF",
-    "surface2": "#E2E7EE",
-    "border": "rgba(15, 23, 42, 0.12)",
-    "text": "#0F172A",
-    "muted": "#475569",
-    "accent": "#52525B",
-    "success": "#16A34A",
-    "danger": "#DC2626",
-    "grid": "rgba(0, 0, 0, 0.08)",
+    "surface2": "#E8EAED",
+    "border": "#C9CDD3",
+    "text": "#1D2733",
+    "muted": "#596575",
+    "accent": "#A32636",
+    "success": "#3E5064",
+    "danger": "#A32636",
+    "grid": "#DDE0E4",
 }
 
 DARK_PALETTE = {
-    "background": "#0B0B0D",
-    "surface": "#131316",
-    "surface2": "#1A1A1F",
-    "border": "rgba(255, 255, 255, 0.08)",
-    "text": "#F4F4F6",
-    "muted": "#8E8E98",
-    "accent": "#A1A1AA",
-    "success": "#22C55E",
-    "danger": "#EF4444",
-    "grid": "rgba(255, 255, 255, 0.08)",
+    "background": "#151A20",
+    "surface": "#1D242C",
+    "surface2": "#252E38",
+    "border": "#3A4653",
+    "text": "#E8EBEF",
+    "muted": "#A5AFBB",
+    "accent": "#D65A68",
+    "success": "#9AAABD",
+    "danger": "#D65A68",
+    "grid": "#303B47",
 }
 
 _CSS_PALETTE = {
