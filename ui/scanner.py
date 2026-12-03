@@ -38,24 +38,6 @@ REVIEW_THRESHOLD = 35.0
 CLASSIFIER_THRESHOLD = 50.0
 
 
-@st.dialog("ScripSift Case-File Guide")
-def _show_case_file_guide() -> None:
-    st.write(
-        "Paste an email or choose a sample, then run the scan. The result shows "
-        "the model's spam probability, the words that influenced its decision, "
-        "and the preprocessing evidence. Feature weights explain this model's "
-        "output; they are not proof that a message is malicious or safe."
-    )
-    st.markdown(
-        "- **SPAM:** classified as spam by the model.\n"
-        "- **SUSPICIOUS:** below the spam-class threshold, but at or above "
-        "the 35% review threshold.\n"
-        "- **CLEAR:** spam probability is below 35%."
-    )
-    if st.button("Open the case file", type="primary"):
-        st.rerun()
-
-
 @st.dialog("Token Evidence Breakdown")
 def _show_token_evidence(details: dict) -> None:
     if not details.get("explanation_available"):
@@ -553,10 +535,6 @@ def _render_batch_scanner(model, model_available: bool) -> None:
 
 
 def render_scanner(model, model_available: bool) -> None:
-    if not st.session_state.get("case_guide_seen", False):
-        st.session_state.case_guide_seen = True
-        _show_case_file_guide()
-
     st.markdown(
         """
         <section class="hero">
@@ -582,7 +560,18 @@ def render_scanner(model, model_available: bool) -> None:
         ),
     }
     with st.container(border=True):
-        st.markdown("#### Intake")
+        intake_heading, guide_column = st.columns([8, 1])
+        with intake_heading:
+            st.markdown("#### Intake")
+        with guide_column:
+            with st.popover("Verdict Guide"):
+                st.markdown(
+                    "- **SPAM:** classified as spam by the model.\n"
+                    "- **SUSPICIOUS:** spam probability ≥ "
+                    f"{REVIEW_THRESHOLD:.0f}% and below the "
+                    f"{CLASSIFIER_THRESHOLD:.0f}% spam-class threshold.\n"
+                    f"- **CLEAR:** spam probability < {REVIEW_THRESHOLD:.0f}%."
+                )
         selected = st.selectbox(
             "Load sample evidence",
             list(examples),
@@ -715,13 +704,8 @@ def render_scanner(model, model_available: bool) -> None:
 
     _render_decision_panel(email_text, details)
 
-    action_columns = st.columns([1, 1, 2])
-    with action_columns[0]:
-        if st.button("Why was this flagged?", key="token-evidence-button"):
-            _show_token_evidence(details)
-    with action_columns[1]:
-        if st.button("ⓘ Verdict guide", key="verdict-guide-button"):
-            _show_case_file_guide()
+    if st.button("Why was this flagged?", key="token-evidence-button"):
+        _show_token_evidence(details)
 
     st.markdown("#### Was this right?")
     feedback_columns = st.columns(2)

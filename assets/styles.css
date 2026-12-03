@@ -31,11 +31,12 @@ body,
     color: var(--sg-text);
 }
 
+[data-testid="stAppViewContainer"] > .main .block-container,
 .block-container {
     width: 100%;
     max-width: 1800px;
-    padding-top: 2.5rem;
-    padding-bottom: 3rem;
+    padding-top: 3.25rem !important;
+    padding-bottom: 2.5rem !important;
 }
 
 [data-testid="stToolbarActions"],
