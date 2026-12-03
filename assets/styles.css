@@ -213,6 +213,93 @@ div[data-testid="stDataFrame"]:hover {
     letter-spacing: -0.3px;
 }
 
+.overview-forensic-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.8fr);
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.overview-email,
+.overview-score,
+.overview-log-odds {
+    border: 1px solid var(--sg-border);
+    background: var(--sg-surface);
+}
+
+.overview-email-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--sg-border);
+    color: var(--sg-muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.overview-email-body {
+    padding: 18px;
+    color: var(--sg-text);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.86rem;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.hero-token {
+    padding: 1px 3px;
+    border-bottom: 1px solid var(--sg-accent);
+    background: color-mix(in srgb, var(--sg-accent) 15%, transparent);
+    color: var(--sg-accent);
+}
+
+.hero-safe-token,
+.hero-negation-token {
+    padding: 1px 3px;
+    border-bottom: 1px solid var(--sg-success);
+    background: color-mix(in srgb, var(--sg-success) 16%, transparent);
+    color: var(--sg-success);
+}
+
+.overview-evidence {
+    display: grid;
+    gap: 10px;
+}
+
+.overview-score,
+.overview-log-odds {
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    padding: 16px;
+}
+
+.overview-evidence-label {
+    color: var(--sg-muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.overview-score strong,
+.overview-log-odds strong {
+    color: var(--sg-text);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 1.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.overview-log-odds p {
+    margin: 2px 0 0;
+    color: var(--sg-muted);
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
 .info-card {
     padding: 20px;
 }
@@ -716,6 +803,14 @@ div[data-testid="stPlotlyChart"] {
 @media (max-width: 600px) {
     .xai-grid {
         grid-template-columns: 1fr;
+    }
+
+    .overview-forensic-card {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-email-meta {
+        flex-direction: column;
     }
 
     .scan-result-reveal {

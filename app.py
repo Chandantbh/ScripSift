@@ -3,17 +3,17 @@ import json
 import math
 from pathlib import Path
 
-import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from model.predict import (
     MODEL_PATH,
     load_model,
 )
-from ui.components import glass_card, metric_explainer, render_empty_state
+from ui.analytics import render_analytics
+from ui.history import render_history
+from ui.overview import render_overview
 from ui.scanner import render_scanner
-from ui.theme import apply_plotly_theme, get_theme_tokens
+from ui.theme import get_theme_tokens
 from utils.data_utils import load_dataset as read_dataset
 
 
@@ -165,9 +165,6 @@ if metrics_root_warning:
 if metadata_root_warning:
     analytics_warnings.insert(0, metadata_root_warning)
 
-best_model_name = selected_model_name or "Unavailable"
-
-
 # =====================================================
 # HEADER AND HORIZONTAL NAVIGATION
 # =====================================================
@@ -243,143 +240,25 @@ def hero(title, description):
     )
 
 
-def metric_card(label, value, note):
-    st.markdown(
-        f"""
-        <div class="metric-card">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-            <div class="metric-note">{note}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def chart_layout(fig):
-    return apply_plotly_theme(fig, C)
-
-
 # =====================================================
 # OVERVIEW
 # =====================================================
 
 if page == "Overview":
-
-    hero(
-        "ScripSift Email Security Command Center",
-        "Monitor email classification performance and analyze suspicious messages with machine learning.",
+    overview_model = None
+    if MODEL_PATH.exists():
+        try:
+            overview_model = load_cached_model()
+        except Exception as error:
+            st.error(f"Could not load trained model for the overview sample: {error}")
+    render_overview(
+        metadata,
+        selected_model_name,
+        independent_test_metrics,
+        analytics_warnings,
+        overview_model,
+        st.session_state.history,
     )
-
-    st.markdown(
-        '<div class="section-heading">Model Performance</div>',
-        unsafe_allow_html=True,
-    )
-    metric_explainer(
-        "Model metrics",
-        "Accuracy is the share of all messages classified correctly. Precision "
-        "measures how often flagged messages are spam; recall measures how "
-        "many spam messages are caught. F1-score balances precision and recall.",
-    )
-
-    overview_fields = (
-        ("TEST ACCURACY", "accuracy", "Independent grouped test set"),
-        ("SPAM PRECISION", "precision_spam", "Precision for spam class"),
-        ("SPAM RECALL", "recall_spam", "Recall for spam class"),
-        ("SPAM F1-SCORE", "f1_spam", "F1-score for spam class"),
-    )
-    available_overview_fields = [
-        (label, independent_test_metrics[key], note)
-        for label, key, note in overview_fields
-        if independent_test_metrics is not None
-        and is_metric_number(independent_test_metrics.get(key))
-    ]
-    if available_overview_fields:
-        columns = st.columns(len(available_overview_fields))
-        for column, (label, value, note) in zip(
-            columns, available_overview_fields
-        ):
-            with column:
-                metric_card(label, f"{value * 100:.2f}%", note)
-    else:
-        st.warning(
-            "Independent test metrics are unavailable. Validation metrics are "
-            "not shown as test results. "
-            + " ".join(analytics_warnings)
-        )
-    if available_overview_fields and analytics_warnings:
-        st.warning(" ".join(analytics_warnings))
-
-    st.markdown(
-        '<div class="section-heading">System Overview</div>',
-        unsafe_allow_html=True,
-    )
-
-    left, right = st.columns([1, 1])
-
-    with left:
-        with st.container(border=True):
-            st.markdown("#### Selected Machine Learning Model")
-            st.info(best_model_name)
-
-            st.markdown("#### Dataset Statistics")
-
-            a, b, d = st.columns(3)
-            a.metric("Total samples", f"{metadata['rows_used']:,}")
-            b.metric("Training", f"{metadata['train_rows']:,}")
-            d.metric("Testing", f"{metadata['test_rows']:,}")
-
-    with right:
-        with st.container(border=True):
-            distribution = pd.DataFrame({
-                "Category": ["Not Spam", "Spam"],
-                "Messages": [
-                    metadata["class_distribution"]["not_spam"],
-                    metadata["class_distribution"]["spam"],
-                ],
-            })
-
-            fig = px.pie(
-                distribution,
-                names="Category",
-                values="Messages",
-                hole=0.68,
-                title="Email Dataset Distribution",
-                color="Category",
-                color_discrete_map={
-                    "Not Spam": C["success"],
-                    "Spam": C["danger"],
-                },
-            )
-
-            st.plotly_chart(
-                chart_layout(fig),
-                use_container_width=True,
-                theme="streamlit",
-            )
-
-    st.markdown(
-        '<div class="section-heading">Recent Scans</div>',
-        unsafe_allow_html=True,
-    )
-
-    with glass_card():
-        if st.session_state.history:
-            st.dataframe(
-                pd.DataFrame(
-                    [
-                        {key: value for key, value in item.items() if key != "_case_id"}
-                        for item in st.session_state.history
-                    ]
-                ),
-                use_container_width=True,
-                hide_index=True,
-            )
-        else:
-            render_empty_state(
-                "No scans yet",
-                "Open Email Scanner to analyze your first message.",
-            )
 
 
 # =====================================================
@@ -401,211 +280,24 @@ elif page == "Email Scanner":
 # =====================================================
 
 elif page == "Analytics":
-
-    hero(
-        "Machine Learning Analytics",
-        "Review independent test performance and validation-only model comparisons.",
+    analytics_model = None
+    analytics_dataset = None
+    if MODEL_PATH.exists():
+        try:
+            analytics_model = load_cached_model()
+            analytics_dataset = load_cached_dataset()
+        except Exception as error:
+            st.error(f"Could not load analytics model or dataset: {error}")
+    render_analytics(
+        metrics,
+        metadata,
+        selected_model_name,
+        independent_test_metrics,
+        analytics_warnings,
+        analytics_model,
+        analytics_dataset,
+        st.session_state.get("scanner_result"),
     )
-
-    with st.container(border=True):
-        st.markdown("### Evaluation Method")
-        st.write(
-            "Candidates are fitted on training data and selected using "
-            "validation spam F1. The selected pipeline is refitted on training "
-            "plus validation data, then evaluated on the grouped independent test set."
-        )
-        split_strategy = metadata.get("split_strategy")
-        grouping_method = metadata.get("grouping_method")
-        selection_metric = metadata.get(
-            "model_selection_metric",
-            metadata.get("selection_metric"),
-        )
-        if all(
-            isinstance(value, str) and value
-            for value in (split_strategy, grouping_method, selection_metric)
-        ):
-            st.caption(f"Split strategy: {split_strategy}")
-            st.caption(f"Grouping: {grouping_method}")
-            st.caption(f"Selection metric: {selection_metric}")
-        else:
-            st.warning(
-                "Evaluation metadata is incomplete; showing the methodology "
-                "summary without the missing metadata details."
-            )
-
-    st.markdown(
-        '<div class="section-heading">Independent Test Results</div>',
-        unsafe_allow_html=True,
-    )
-    if selected_model_name:
-        st.caption(f"Selected model: {selected_model_name}")
-
-    if independent_test_metrics is None:
-        st.warning(
-            "Independent test results are unavailable; validation metrics are "
-            "not used as a fallback. "
-            + " ".join(analytics_warnings)
-        )
-    else:
-        if analytics_warnings:
-            st.warning(" ".join(analytics_warnings))
-
-        test_cards = [
-            (label, independent_test_metrics[key], note)
-            for key, label, note in TEST_METRIC_FIELDS
-            if is_metric_number(independent_test_metrics.get(key))
-        ]
-        for start in range(0, len(test_cards), 3):
-            columns = st.columns(3)
-            for column, (label, value, note) in zip(
-                columns, test_cards[start : start + 3]
-            ):
-                with column:
-                    metric_card(label, f"{value * 100:.2f}%", note)
-
-        matrix = independent_test_metrics.get("confusion_matrix")
-        valid_matrix = (
-            isinstance(matrix, list)
-            and len(matrix) == 2
-            and all(isinstance(row, list) and len(row) == 2 for row in matrix)
-            and all(is_metric_number(value) for row in matrix for value in row)
-        )
-        if valid_matrix:
-            with st.container(border=True):
-                matrix_df = pd.DataFrame(
-                    matrix,
-                    index=["Actual Not Spam", "Actual Spam"],
-                    columns=["Predicted Not Spam", "Predicted Spam"],
-                )
-                fig = px.imshow(
-                    matrix_df,
-                    text_auto=True,
-                    color_continuous_scale=[
-                        [0, C["surface2"]],
-                        [1, C["text"]],
-                    ],
-                    title="Independent Test Confusion Matrix",
-                    aspect="auto",
-                    labels={
-                        "x": "Predicted label",
-                        "y": "Actual label",
-                        "color": "Messages",
-                    },
-                )
-                st.plotly_chart(
-                    chart_layout(fig),
-                    use_container_width=True,
-                    theme="streamlit",
-                )
-        else:
-            st.warning(
-                "The independent test confusion matrix is missing or invalid."
-            )
-
-        test_report = independent_test_metrics.get("classification_report")
-        if isinstance(test_report, dict):
-            with st.container(border=True):
-                st.markdown("### Independent Test Classification Report")
-                st.dataframe(
-                    pd.DataFrame(test_report).T.round(4),
-                    use_container_width=True,
-                )
-        else:
-            st.warning(
-                "The independent test classification report is missing or invalid."
-            )
-
-    st.markdown(
-        '<div class="section-heading">Validation Model Comparison</div>',
-        unsafe_allow_html=True,
-    )
-    st.caption(
-        "These scores are from the validation split and are used for model "
-        "selection; they are not final test results."
-    )
-
-    comparison_rows = []
-    validation_warnings = []
-    for name, result in metrics.items():
-        if not isinstance(result, dict):
-            validation_warnings.append(
-                f"Validation metrics for '{name}' are not a JSON object."
-            )
-            continue
-        if result.get("evaluation_split") != "validation":
-            validation_warnings.append(
-                f"Skipped '{name}' because it is not explicitly marked as validation."
-            )
-            continue
-
-        classification_report = result.get("classification_report")
-        spam_report = (
-            classification_report.get("Spam", {})
-            if isinstance(classification_report, dict)
-            else {}
-        )
-        values = {
-            "accuracy": result.get("accuracy"),
-            "precision_spam": result.get(
-                "precision_spam",
-                spam_report.get("precision"),
-            ),
-            "recall_spam": result.get(
-                "recall_spam",
-                spam_report.get("recall"),
-            ),
-            "f1_spam": result.get(
-                "f1_spam",
-                spam_report.get("f1-score"),
-            ),
-        }
-        if not all(is_metric_number(value) for value in values.values()):
-            validation_warnings.append(
-                f"Skipped '{name}' because one or more validation metrics are missing."
-            )
-            continue
-
-        comparison_rows.append(
-            {
-                "Model": name,
-                "Accuracy (%)": round(values["accuracy"] * 100, 2),
-                "Spam Precision (%)": round(values["precision_spam"] * 100, 2),
-                "Spam Recall (%)": round(values["recall_spam"] * 100, 2),
-                "Spam F1 (%)": round(values["f1_spam"] * 100, 2),
-            }
-        )
-
-    if validation_warnings:
-        st.warning(" ".join(validation_warnings))
-
-    if comparison_rows:
-        comparison_df = pd.DataFrame(comparison_rows)
-        with st.container(border=True):
-            st.dataframe(
-                comparison_df,
-                use_container_width=True,
-                hide_index=True,
-            )
-            fig = px.bar(
-                comparison_df,
-                x="Model",
-                y="Accuracy (%)",
-                color="Model",
-                text="Accuracy (%)",
-                title="Validation Accuracy by Model",
-            )
-            fig.update_traces(
-                texttemplate="%{text:.2f}%",
-                textposition="outside",
-                cliponaxis=False,
-            )
-            st.plotly_chart(
-                chart_layout(fig),
-                use_container_width=True,
-                theme="streamlit",
-            )
-    else:
-        st.warning("No valid validation model comparisons are available.")
 
 
 # =====================================================
@@ -670,38 +362,7 @@ elif page == "About":
 # =====================================================
 
 elif page == "History":
-
-    hero(
-        "Prediction History",
-        "Review email scans completed during this application session.",
-    )
-
-    with st.container(border=True):
-        if st.session_state.history:
-            history_df = pd.DataFrame(
-                [
-                    {key: value for key, value in item.items() if key != "_case_id"}
-                    for item in st.session_state.history
-                ]
-            )
-            spam_scans = int((history_df["Prediction"] == "Spam").sum())
-            not_spam_scans = int((history_df["Prediction"] == "Not Spam").sum())
-
-            total_column, spam_column, safe_column = st.columns(3)
-            total_column.metric("Scans this session", f"{len(history_df):,}")
-            spam_column.metric("Spam flagged", f"{spam_scans:,}")
-            safe_column.metric("Not spam", f"{not_spam_scans:,}")
-
-            st.markdown("#### Recent email analyses")
-            st.dataframe(
-                history_df,
-                use_container_width=True,
-                hide_index=True,
-            )
-        else:
-            st.info(
-                "No scans in this session yet. Open Email Scanner to analyze a message."
-            )
+    render_history(st.session_state.history)
 
 
 # =====================================================

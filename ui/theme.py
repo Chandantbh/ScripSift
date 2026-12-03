@@ -69,16 +69,22 @@ def apply_plotly_theme(fig, palette: dict[str, str] | None = None):
     )
     fig.update_xaxes(
         gridcolor=colors["grid"],
+        gridwidth=1,
+        griddash="solid",
         linecolor=colors["border"],
+        linewidth=1,
         zerolinecolor=colors["grid"],
-        tickfont_color=colors["muted"],
-        title_font_color=colors["text"],
+        tickfont=dict(family=MONO_FONT_FAMILY, color=colors["muted"]),
+        title_font=dict(family=FONT_FAMILY, color=colors["text"]),
     )
     fig.update_yaxes(
         gridcolor=colors["grid"],
+        gridwidth=1,
+        griddash="solid",
         linecolor=colors["border"],
+        linewidth=1,
         zerolinecolor=colors["grid"],
-        tickfont_color=colors["muted"],
-        title_font_color=colors["text"],
+        tickfont=dict(family=MONO_FONT_FAMILY, color=colors["muted"]),
+        title_font=dict(family=FONT_FAMILY, color=colors["text"]),
     )
     return fig

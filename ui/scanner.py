@@ -443,6 +443,7 @@ def render_scanner(model, model_available: bool) -> None:
                 time.sleep(0.3)
                 status.update(label="Analysis complete", state="complete", expanded=False)
 
+            scan_timestamp = datetime.now().astimezone()
             case_id = uuid4().hex
             st.session_state.scanner_result = {
                 "case_id": case_id,
@@ -455,7 +456,8 @@ def render_scanner(model, model_available: bool) -> None:
                 0,
                 {
                     "_case_id": case_id,
-                    "Time": datetime.now().strftime("%H:%M:%S"),
+                    "Timestamp": scan_timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+                    "Time": scan_timestamp.strftime("%H:%M:%S"),
                     "Prediction": details["label"],
                     "Confidence": f"{details['confidence']:.2f}%",
                     "Spam Probability": f"{details['spam_probability']:.2f}%",
