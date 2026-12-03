@@ -1,15 +1,19 @@
 """Email scanning flow and case-file evidence presentation."""
 
 import html
+import io
 import re
 import time
 from datetime import datetime
+from email.utils import parseaddr
 from uuid import uuid4
 
+import pandas as pd
 import streamlit as st
 
 from model.predict import predict_email_details, validate_email_text
 from ui.components import metric_explainer
+from utils.header_analyzer import analyze_email_headers, analyze_urls, parse_eml
 from utils.text_processing import NEGATION_WORDS, clean_tokens
 from utils.validators import get_input_warnings
 
@@ -353,6 +357,201 @@ def _render_decision_panel(email_text: str, details: dict) -> None:
             )
 
 
+def _csv_message_text(row: pd.Series) -> str:
+    lowered = {str(column).strip().lower(): column for column in row.index}
+    for candidate in ("text", "message", "email", "body"):
+        column = lowered.get(candidate)
+        if column is not None and pd.notna(row[column]):
+            text = str(row[column])
+            subject_column = lowered.get("subject")
+            if candidate == "body" and subject_column is not None:
+                subject = str(row[subject_column]) if pd.notna(row[subject_column]) else ""
+                return f"Subject: {subject}\n\n{text}" if subject else text
+            return text
+    raise ValueError(
+        "CSV needs a text, message, email, or body column (optionally with subject)."
+    )
+
+
+def _uploaded_records(uploaded_file) -> list[dict]:
+    filename = str(uploaded_file.name)
+    suffix = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
+    if suffix == "eml":
+        body, analysis = parse_eml(uploaded_file.getvalue())
+        return [
+            {
+                "filename": filename,
+                "row": 1,
+                "text": body,
+                "sender_domain": analysis.get("from_domain"),
+                "analysis": analysis,
+            }
+        ]
+    if suffix != "csv":
+        raise ValueError(f"{filename}: only .csv and .eml files are supported.")
+
+    frame = pd.read_csv(io.BytesIO(uploaded_file.getvalue()))
+    if frame.empty:
+        raise ValueError(f"{filename}: CSV contains no message rows.")
+    lowered = {str(column).strip().lower(): column for column in frame.columns}
+    sender_column = lowered.get("from") or lowered.get("sender")
+    records = []
+    for row_number, (_, row) in enumerate(frame.iterrows(), start=1):
+        text = _csv_message_text(row)
+        sender = (
+            str(row[sender_column])
+            if sender_column and pd.notna(row[sender_column])
+            else ""
+        )
+        sender_domain = None
+        sender_address = parseaddr(sender)[1]
+        if "@" in sender_address:
+            sender_domain = sender_address.rsplit("@", 1)[1].strip().lower().rstrip(".")
+        analysis = analyze_urls(text, sender_domain)
+        records.append(
+            {
+                "filename": filename,
+                "row": row_number,
+                "text": text,
+                "sender_domain": sender_domain,
+                "analysis": analysis,
+            }
+        )
+    return records
+
+
+def _batch_report(files, model) -> pd.DataFrame:
+    report_rows = []
+    for uploaded_file in files:
+        for record in _uploaded_records(uploaded_file):
+            details = {}
+            error_message = ""
+            try:
+                validate_email_text(record["text"])
+                details = predict_email_details(record["text"], model=model)
+            except ValueError as error:
+                error_message = str(error)
+
+            analysis = record["analysis"]
+            report_rows.append(
+                {
+                    "File": record["filename"],
+                    "Row": record["row"],
+                    "Prediction": details.get("label", ""),
+                    "Spam Probability (%)": (
+                        round(float(details["spam_probability"]), 2)
+                        if details
+                        else ""
+                    ),
+                    "Confidence (%)": (
+                        round(float(details["confidence"]), 2) if details else ""
+                    ),
+                    "Suspicious Links": "; ".join(
+                        link["url"] for link in analysis.get("suspicious_links", [])
+                    ),
+                    "Domain Mismatch": bool(analysis.get("domain_mismatch", False)),
+                    "Link Findings": "; ".join(
+                        reason
+                        for link in analysis.get("links", [])
+                        for reason in link.get("reasons", [])
+                    ),
+                    "Error": error_message,
+                }
+            )
+    return pd.DataFrame(report_rows)
+
+
+def _render_header_findings(analysis: dict) -> None:
+    if analysis.get("from"):
+        st.caption(
+            f"From domain: {analysis.get('from_domain') or 'unavailable'}"
+            + (
+                f" · Reply-To domain: {analysis.get('reply_to_domain')}"
+                if analysis.get("reply_to_domain")
+                else ""
+            )
+        )
+    if analysis.get("reply_to_mismatch"):
+        st.warning("Reply-To domain differs from the From domain.")
+    if analysis.get("domain_mismatch"):
+        st.warning("One or more link domains differ from the sender domain.")
+    suspicious = analysis.get("suspicious_links", [])
+    for link in suspicious:
+        st.warning(f"{link['url']}: {', '.join(link['reasons'])}")
+    if not analysis.get("links"):
+        st.info("No HTTP(S) or www links were found.")
+    elif not suspicious and not analysis.get("domain_mismatch"):
+        st.success("No configured URL/header warning indicators were found.")
+    for link in analysis.get("links", []):
+        if link.get("domain_mismatch"):
+            st.caption(
+                f"Domain mismatch: {link['host']} does not match "
+                f"{link['sender_domain']}."
+            )
+
+
+def _render_batch_scanner(model, model_available: bool) -> None:
+    with st.expander("Batch scan & URL/header inspector", expanded=False):
+        st.markdown(
+            "Upload one or more `.csv` or `.eml` files. CSV files need a "
+            "`text`, `message`, `email`, or `body` column; an optional `from` "
+            "column enables sender/link domain comparison."
+        )
+        uploaded_files = st.file_uploader(
+            "Email files",
+            type=["csv", "eml"],
+            accept_multiple_files=True,
+            key="batch-email-files",
+        )
+        if st.button("Scan uploaded files", key="scan-batch-files"):
+            st.session_state.pop("batch_scan_report", None)
+            if not uploaded_files:
+                st.warning("Choose at least one .csv or .eml file.")
+            elif not model_available or model is None:
+                st.error("The trained model is unavailable for batch scanning.")
+            else:
+                try:
+                    report = _batch_report(uploaded_files, model)
+                    st.session_state.batch_scan_report = report.to_csv(
+                        index=False
+                    ).encode("utf-8")
+                except (
+                    ValueError,
+                    pd.errors.ParserError,
+                    UnicodeDecodeError,
+                ) as error:
+                    st.error(f"Could not scan uploaded files: {error}")
+
+        report_bytes = st.session_state.get("batch_scan_report")
+        if report_bytes:
+            report = pd.read_csv(io.BytesIO(report_bytes))
+            st.dataframe(report, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download batch CSV report",
+                data=report_bytes,
+                file_name="scripsift_batch_report.csv",
+                mime="text/csv",
+                key="download-batch-report",
+            )
+
+        st.markdown("#### Inspect pasted URLs or raw email headers")
+        raw_message = st.text_area(
+            "Paste a raw email or URL list",
+            key="header-inspector-input",
+            height=130,
+            placeholder="Paste headers and message body, or one or more URLs...",
+        )
+        if st.button("Inspect links and headers", key="inspect-email-headers"):
+            st.session_state.pop("header_inspection", None)
+            if not raw_message.strip():
+                st.warning("Paste an email or URL before inspecting.")
+            else:
+                st.session_state.header_inspection = analyze_email_headers(raw_message)
+        inspection = st.session_state.get("header_inspection")
+        if inspection:
+            _render_header_findings(inspection)
+
+
 def render_scanner(model, model_available: bool) -> None:
     if not st.session_state.get("case_guide_seen", False):
         st.session_state.case_guide_seen = True
@@ -368,6 +567,7 @@ def render_scanner(model, model_available: bool) -> None:
         """,
         unsafe_allow_html=True,
     )
+    _render_batch_scanner(model, model_available)
 
     examples = {
         "Choose a sample": "",

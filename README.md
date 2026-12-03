@@ -15,6 +15,11 @@ This project is built as a resume-ready personal growth project. It goes beyond 
 - Saves the trained model for reuse.
 - Includes terminal prediction, model-based feature explanations, and a refined
   theme-aware Streamlit dashboard.
+- Adds group-aware cross-validation benchmarks and probability calibration
+  diagnostics for four text-classification approaches.
+- Includes real validation error examples, batch CSV/EML scanning, and offline
+  URL/header indicators.
+- Exposes the same prediction pipeline through a FastAPI REST service.
 - Keeps the original notebook as proof of exploration.
 
 ## Grouped Evaluation Results
@@ -125,6 +130,7 @@ email detection/
 | `text_processing.py` | Contains reusable text cleaning logic. |
 | `PROJECT_REPORT.md` | Explains the project professionally. |
 | `model_metrics.json` | Stores model comparison results. |
+| `model_benchmarks.json` | Stores grouped cross-validation and calibration results. |
 | `model_metadata.json` | Stores selected model and dataset summary. |
 | `spam_detection_model.joblib` | Saved trained model. |
 | `email_spam_detection (1).ipynb` | Original exploratory notebook. |
@@ -143,6 +149,11 @@ python -m pip install -r requirements.txt
 - `model/` contains the training and prediction implementations.
 - `utils/` contains text processing, dataset operations, and input warnings.
 - `ui/` contains shared Streamlit components and Plotly theme helpers.
+- `api.py` exposes prediction and health endpoints.
+- `model/benchmarks.py` writes grouped cross-validation results to
+  `model_benchmarks.json`.
+- `utils/header_analyzer.py` extracts URL and email-header warning indicators
+  without contacting destinations.
 - `assets/` contains the dashboard stylesheet and interaction script.
 - Root-level `predict.py`, `train_model.py`, `text_processing.py`, and
   `data_utils.py` remain as compatibility imports for existing scripts.
@@ -192,6 +203,42 @@ The web app lets you paste an email message and view:
 - Not-spam probability.
 - Model-based feature contributions when the selected model supports them.
 - Dataset and grouped evaluation analytics.
+
+## Model Benchmarks
+
+Run the grouped cross-validation benchmark to create `model_benchmarks.json`:
+
+```bash
+python -m model.benchmarks
+```
+
+It compares Multinomial Naive Bayes, Logistic Regression, a sigmoid-calibrated
+Linear SVM, and a combined character/word n-gram baseline using
+`StratifiedGroupKFold`. The saved scores are pooled out-of-fold predictions;
+the calibration plot compares predicted spam probabilities with observed spam
+rates. Calibration describes this evaluation dataset, not a guarantee about
+future email.
+
+## REST API
+
+Install the requirements, then start the service:
+
+```bash
+uvicorn api:app --reload
+```
+
+- `GET /health` reports whether the trained model file is available.
+- `POST /predict` accepts JSON such as `{"text": "Paste an email message"}` and
+  returns the prediction, probabilities, confidence, and available token
+  contributions. Invalid text returns HTTP 422; a missing model returns 503.
+
+## Batch Scanning and Header Inspection
+
+On the Email Scanner page, expand **Batch scan & URL/header inspector** to
+upload one or more `.csv` or `.eml` files and download a CSV report. CSV files
+need a `text`, `message`, `email`, or `body` column; an optional `from` column
+enables a sender/link-domain comparison. URL and header findings are heuristic
+triage signals only: destinations are not fetched or verified.
 
 ## Dataset Format
 

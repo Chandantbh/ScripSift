@@ -10,6 +10,7 @@ from model.predict import (
     load_model,
 )
 from ui.analytics import render_analytics
+from ui.about import render_about
 from ui.history import render_history
 from ui.overview import render_overview
 from ui.scanner import render_scanner
@@ -225,22 +226,6 @@ st.divider()
 
 
 # =====================================================
-# HELPER FUNCTIONS
-# =====================================================
-
-def hero(title, description):
-    st.markdown(
-        f"""
-        <div class="hero">
-            <h1>{title}</h1>
-            <p>{description}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-# =====================================================
 # OVERVIEW
 # =====================================================
 
@@ -305,56 +290,12 @@ elif page == "Analytics":
 # =====================================================
 
 elif page == "About":
-
-    hero(
-        "About ScripSift",
-        "A machine learning project exploring natural language processing and email classification.",
-    )
-
-    st.markdown("### How the System Works")
-
-    steps = [
-        ("01", "Email Input", "The user provides an email message."),
-        ("02", "Text Processing", "The message is processed by the model pipeline."),
-        ("03", "Feature Extraction", "CountVectorizer converts text into numerical features."),
-        ("04", "Classification", "Multinomial Naive Bayes predicts the email category."),
-        ("05", "Prediction", "The application displays the predicted label and probabilities."),
-    ]
-
-    for number, title, description in steps:
-        st.markdown(
-            f"""
-            <div class="info-card" style="margin-bottom:12px;">
-                <span style="color:{C['accent']};font-weight:800;">{number}</span>
-                <strong style="margin-left:14px;">{title}</strong>
-                <p style="color:{C['muted']};margin:8px 0 0 36px;">{description}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with st.container(border=True):
-        st.markdown("### Technology Stack")
-        st.write(
-            "Python · Pandas · Scikit-learn · "
-            "Multinomial Naive Bayes · Streamlit · Plotly · Joblib"
-        )
-
-    with st.container(border=True):
-        st.markdown("### Dataset Summary")
-
-        a, b, d = st.columns(3)
-        a.metric("Total records", f"{len(load_cached_dataset()):,}")
-        b.metric("Training records", f"{metadata['train_rows']:,}")
-        d.metric("Testing records", f"{metadata['test_rows']:,}")
-
-    with st.container(border=True):
-        st.markdown("### Project Limitations")
-        st.warning(
-            "This educational project analyzes email text only. "
-            "It does not inspect sender identity, attachments, URLs or email headers. "
-            "It should not be used as the sole security control for real email accounts."
-        )
+    about_dataset = None
+    try:
+        about_dataset = load_cached_dataset()
+    except Exception as error:
+        st.error(f"Could not load the dataset for the About page: {error}")
+    render_about(about_dataset, metadata, selected_model_name)
 
 
 # =====================================================
